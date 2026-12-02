@@ -36,26 +36,23 @@ public class HashTable<K, V> {
 
     /** Returns the number of keys in the table. O(1). */
     public int size() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.size");
+        return size;
     }
 
     /** Returns true if the table has no keys. O(1). */
     public boolean isEmpty() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.isEmpty");
+        return size==0;
     }
 
     /** Returns the value stored with key, or null if key is not in the table. O(1) on average. */
     public V get(K key) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.get");
+        HashNode<K, V> node = findNode(key);
+        return node == null ? null : node.value;
     }
 
     /** Returns true if key is in the table. O(1) on average. */
     public boolean containsKey(K key) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.containsKey");
+        return findNode(key) != null;
     }
 
     /**
@@ -66,20 +63,55 @@ public class HashTable<K, V> {
      * @throws IllegalArgumentException if key is null
      */
     public void put(K key, V value) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.put");
+        if (key == null) {
+            throw new IllegalArgumentException("key must not be null");
+        }
+        HashNode<K, V> node = findNode(key);
+        if (node != null) {
+            node.value = value;
+            return;
+        }
+        int index = indexFor(key);
+        buckets[index] = new HashNode<>(key, value, buckets[index]); // new node goes at the front of its chain
+        size++;
+        if (size > MAX_LOAD_FACTOR * buckets.length) {
+            resize();
+        }
     }
 
     /** Removes key and returns its value, or returns null if key is not in the table. O(1) on average. */
     public V remove(K key) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.remove");
+        if (key == null) {
+            return null;
+        }
+        int index = indexFor(key);
+        HashNode<K, V> previous = null;
+        HashNode<K, V> current = buckets[index];
+        while (current != null && !current.key.equals(key)) {
+            previous = current;
+            current = current.next;
+        }
+        if (current == null) {
+            return null;
+        }
+        if (previous == null) {
+            buckets[index] = current.next; // removing the first node of the chain
+        } else {
+            previous.next = current.next;
+        }
+        size--;
+        return current.value;
     }
 
     /** Returns every value in the table, in no particular order. O(n + capacity). */
     public List<V> values() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.values");
+        List<V> result = new ArrayList<>();
+        for (HashNode<K, V> head : buckets) {
+            for (HashNode<K, V> node = head; node != null; node = node.next) {
+                result.add(node.value);
+            }
+        }
+        return result;
     }
 
     // ===================== Private helpers: you write these =====================
@@ -90,8 +122,7 @@ public class HashTable<K, V> {
      * hashCode() can be negative, so the & 0x7fffffff clears the sign bit first.
      */
     private int indexFor(K key) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.indexFor");
+        return (key.hashCode() & 0x7fffffff) % buckets.length;
     }
 
     /**
@@ -99,9 +130,31 @@ public class HashTable<K, V> {
      * new array. Create the new array the same way the constructor does.
      */
     private void resize() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: HashTable.resize");
+        HashNode<K, V>[] oldBuckets = buckets;
+        buckets = (HashNode<K, V>[]) new HashNode<?, ?>[oldBuckets.length * 2];
+        for (HashNode<K, V> head : oldBuckets) {
+            HashNode<K, V> node = head;
+            while (node != null) {
+                HashNode<K, V> next = node.next; // save before relinking node into the new array
+                int index = indexFor(node.key);
+                node.next = buckets[index];
+                buckets[index] = node;
+                node = next;
+            }
+        }
     }
+    private HashNode<K, V> findNode(K key) {
+        if (key == null) {
+            return null;
+        }
+        for (HashNode<K, V> node = buckets[indexFor(key)]; node != null; node = node.next) {
+            if (node.key.equals(key)) {
+                return node;
+            }
+        }
+        return null;
+    }
+    
 
     // ===================== Given methods: do not change =====================
 
