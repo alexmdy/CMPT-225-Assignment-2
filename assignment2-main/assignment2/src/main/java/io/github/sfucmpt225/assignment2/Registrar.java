@@ -23,8 +23,13 @@ public class Registrar {
      * @throws IllegalArgumentException if credits < 0 or a student with this id already exists
      */
     public void addStudent(String id, String name, int credits) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.addStudent");
+        if (credits < 0) {
+            throw new IllegalArgumentException("credits must not be negative: " + credits);
+        }
+        if (students.containsKey(id)) {
+            throw new IllegalArgumentException("a student with id " + id + " already exists");
+        }
+        students.put(id, new Student(id, name, credits));
     }
 
     /**
@@ -33,32 +38,33 @@ public class Registrar {
      * @throws IllegalArgumentException if capacity < 1 or a course with this code already exists
      */
     public void addCourse(String code, String title, int capacity) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.addCourse");
+        if (capacity < 1) {
+            throw new IllegalArgumentException("a course needs at least 1 seat: " + capacity);
+        }
+        if (catalog.containsKey(code)) {
+            throw new IllegalArgumentException("course " + code + " already exists");
+        }
+        catalog.put(code, new Course(code, title, capacity));
     }
 
     /** Returns the student with this id, or null if there is none. */
     public Student findStudent(String id) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.findStudent");
+        return students.get(id);
     }
 
     /** Returns the course with this code, or null if there is none. */
     public Course findCourse(String code) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.findCourse");
+        return catalog.get(code);
     }
 
     /** Returns the number of registered students. */
     public int studentCount() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.studentCount");
+        return students.size();
     }
 
     /** Returns the number of courses in the catalog. */
     public int courseCount() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.courseCount");
+        return catalog.size();
     }
 
     /**
@@ -71,8 +77,22 @@ public class Registrar {
      * @throws IllegalStateException if the student is already enrolled in the course or already on its waitlist
      */
     public boolean enroll(String studentId, String courseCode) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.enroll");
+        Student student = requireStudent(studentId);
+        Course course = requireCourse(courseCode);
+        if (course.getEnrolled().containsKey(studentId)) {
+            throw new IllegalStateException(studentId + " is already enrolled in " + courseCode);
+        }
+        if (course.getWaitlisted().containsKey(studentId)) {
+            throw new IllegalStateException(studentId + " is already on the waitlist for " + courseCode);
+        }
+        if (!course.isFull()) {
+            course.getEnrolled().put(studentId, student);
+            return true;
+        }
+        course.getWaitlist().add(new WaitlistEntry(student, nextRequestNumber));
+        course.getWaitlisted().put(studentId, student);
+        nextRequestNumber++;
+        return false;
     }
 
     /**
@@ -86,20 +106,29 @@ public class Registrar {
      *         (a student who is only on the waitlist cannot drop it)
      */
     public Student drop(String studentId, String courseCode) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.drop");
+        requireStudent(studentId);
+        Course course = requireCourse(courseCode);
+        if (!course.getEnrolled().containsKey(studentId)) {
+            throw new IllegalStateException(studentId + " is not enrolled in " + courseCode);
+        }
+        course.getEnrolled().remove(studentId);
+        if (course.getWaitlist().isEmpty()) {
+            return null;
+        }
+        Student promoted = course.getWaitlist().removeMin().getStudent();
+        course.getWaitlisted().remove(promoted.getId());
+        course.getEnrolled().put(promoted.getId(), promoted);
+        return promoted;
     }
 
     /** Returns every course, in order of course code. */
     public List<Course> listCourses() {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.listCourses");
+        return catalog.valuesInOrder();
     }
 
     /** Returns the courses with fromCode <= code <= toCode, in order of course code. */
     public List<Course> listCourses(String fromCode, String toCode) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.listCourses(fromCode, toCode)");
+        return catalog.valuesInRange(fromCode, toCode);
     }
 
     /**
@@ -108,8 +137,7 @@ public class Registrar {
      * @throws IllegalArgumentException if there is no such course
      */
     public List<Student> roster(String courseCode) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.roster");
+        return requireCourse(courseCode).getEnrolled().values();
     }
 
     /**
@@ -119,11 +147,37 @@ public class Registrar {
      * @throws IllegalArgumentException if there is no such course
      */
     public List<WaitlistEntry> waitlist(String courseCode) {
-        // TODO
-        throw new UnsupportedOperationException("TODO: Registrar.waitlist");
+        return requireCourse(courseCode).getWaitlist().toSortedList();
     }
 
     // You may add private helper methods here.
+    
+    /**
+     * Returns the student with this id
+     *
+     * throws IllegalArgumentException if such student doesn't exist
+     */
+    
+    private Student requireStudent(String id) {
+        Student student = students.get(id);
+        if (student == null) {
+            throw new IllegalArgumentException("no student with id " + id);
+        }
+        return student;
+    }
+    
+    /**
+     * Returns the course with this code
+     *
+     * throws IllegalArgumentException if such course doesn't exist
+     */
+    private Course requireCourse(String code) {
+        Course course = catalog.get(code);
+        if (course == null) {
+            throw new IllegalArgumentException("no course " + code);
+        }
+        return course;
+    }
 
     // ===================== Given methods: do not change =====================
 
